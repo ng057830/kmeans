@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio de Machine Learning Animado</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        /* Animaciones personalizadas */
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideInRight { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes zoomIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        
+        .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+        .animate-slide-in { animation: slideInRight 0.5s ease-out forwards; }
+        .animate-zoom-in { animation: zoomIn 0.3s ease-out forwards; }
+        
+        /* Ocultar pestañas no activas */
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: currentColor;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-100 p-2 md:p-6 font-sans text-slate-800">
+
+    <div class="max-w-6xl mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row border border-slate-200">
+        
+        <!-- PANEL IZQUIERDO: Mandos -->
+        <div class="w-full md:w-80 bg-slate-900 text-white p-6 flex flex-col border-r border-slate-800">
+            <div class="flex items-center gap-3 mb-8">
+                <div class="bg-indigo-500 p-2 rounded-xl">
+                    <i data-lucide="brain-circuit" class="text-white w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold leading-tight">Escuela de IA</h1>
+                    <p class="text-xs text-indigo-300">Medicina Predictiva</p>
+                </div>
+            </div>
+
+            <div class="bg-slate-800 rounded-2xl p-5 mb-6 border border-slate-700 shadow-lg">
+                <h2 class="text-sm font-bold text-white mb-4 flex items-center gap-2">
+                    <i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i>
+                    Caso Clínico Actual
+                </h2>
+                
+                <div class="space-y-6">
+                    <div>
+                        <label class="text-xs text-slate-400 flex justify-between font-medium mb-2">
+                            <span>Nivel de Glucosa</span> <span id="val-glucose" class="text-amber-400">150 mg/dL</span>
+                        </label>
+                        <input type="range" id="input-glucose" min="75" max="180" value="150" class="w-full text-amber-400 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer" />
+                    </div>
+                    <div>
+                        <label class="text-xs text-slate-400 flex justify-between font-medium mb-2">
+                            <span>Presión Arterial</span> <span id="val-pressure" class="text-rose-400">142 mmHg</span>
+                        </label>
+                        <input type="range" id="input-pressure" min="100" max="160" value="142" class="w-full text-rose-400 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex-grow opacity-60 hover:opacity-100 transition-opacity">
+                <h2 class="text-xs font-bold text-slate-400 mb-3 flex items-center gap-2">
+                    <i data-lucide="database" class="w-4 h-4"></i> El Cerebro (Memoria Base)
+                </h2>
+                <div id="database-container" class="grid grid-cols-2 gap-2 text-[10px] font-mono">
+                    <!-- Rellenado por JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL DERECHO: Pizarra Mágica -->
+        <div class="w-full flex-1 flex flex-col bg-slate-50">
+            
+            <div class="flex flex-wrap gap-1 p-4 bg-white border-b border-slate-200">
+                <button onclick="setTab('intro')" id="btn-tab-intro" class="px-4 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 flex-1 justify-center">
+                    <i data-lucide="play" class="w-4 h-4"></i> ¿Cómo aprende?
+                </button>
+                <button onclick="setTab('knn')" id="btn-tab-knn" class="px-4 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 flex-1 justify-center">
+                    <i data-lucide="users" class="w-4 h-4"></i> 1. Algoritmo KNN
+                </button>
+                <button onclick="setTab('svm')" id="btn-tab-svm" class="px-4 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 flex-1 justify-center">
+                    <i data-lucide="line-chart" class="w-4 h-4"></i> 2. Algoritmo SVM
+                </button>
+                <button onclick="setTab('kmeans')" id="btn-tab-kmeans" class="px-4 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 flex-1 justify-center">
+                    <i data-lucide="minimize-2" class="w-4 h-4"></i> 3. K-Means
+                </button>
+            </div>
+
+            <div class="flex-grow p-6 flex flex-col justify-center max-w-4xl mx-auto w-full relative">
+                
+                <!-- PESTAÑA 1: INTRO -->
+                <div id="tab-intro" class="tab-content animate-zoom-in space-y-6">
+                    <div class="text-center mb-4">
+                        <h2 class="text-3xl font-extrabold text-slate-800">El proceso de "Pensar" de la IA</h2>
+                        <p class="text-slate-500">La Inteligencia Artificial no tiene intuición. Usa matemáticas en 4 pasos.</p>
+                    </div>
+                    
+                    <div id="intro-svg-container"></div>
+
+                    <div class="grid grid-cols-4 gap-2">
+                        <button onclick="setIntroStep(0)" id="btn-step-0" class="p-3 rounded-xl border-2 text-left transition-all">
+                            <div class="font-bold text-xs uppercase mb-1">Paso 1</div>
+                            <div class="text-sm font-medium">Ver Datos (Experiencia)</div>
+                        </button>
+                        <button onclick="setIntroStep(1)" id="btn-step-1" class="p-3 rounded-xl border-2 text-left transition-all">
+                            <div class="font-bold text-xs uppercase mb-1">Paso 2</div>
+                            <div class="text-sm font-medium">Saber el Final (Etiquetas)</div>
+                        </button>
+                        <button onclick="setIntroStep(2)" id="btn-step-2" class="p-3 rounded-xl border-2 text-left transition-all">
+                            <div class="font-bold text-xs uppercase mb-1">Paso 3</div>
+                            <div class="text-sm font-medium">Hallar la Regla (Entrenar)</div>
+                        </button>
+                        <button onclick="setIntroStep(3)" id="btn-step-3" class="p-3 rounded-xl border-2 text-left transition-all">
+                            <div class="font-bold text-xs uppercase mb-1">Paso 4</div>
+                            <div class="text-sm font-medium">Adivinar (Predecir)</div>
+                        </button>
+                    </div>
+
+                    <div class="bg-indigo-50 rounded-xl p-4 border border-indigo-100 flex items-start gap-4">
+                        <i data-lucide="check-circle-2" class="w-8 h-8 text-indigo-500 flex-shrink-0 mt-1"></i>
+                        <p id="intro-explanation" class="text-slate-700"></p>
+                    </div>
+                    <div id="intro-hint" class="text-center text-sm font-bold text-indigo-600 animate-bounce hidden">
+                        ¡Ahora ve a las pestañas de arriba para ver los 3 algoritmos en acción! Mueve los controles de la izquierda.
+                    </div>
+                </div>
+
+                <!-- PESTAÑA 2: KNN -->
+                <div id="tab-knn" class="tab-content animate-slide-in space-y-4">
+                    <div class="flex items-center gap-4 bg-emerald-50 p-4 rounded-2xl border border-emerald-100">
+                        <div class="bg-emerald-500 text-white p-3 rounded-xl shadow-lg shadow-emerald-200">
+                            <i data-lucide="users" class="w-8 h-8"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-black text-emerald-900 text-xl">1. Método KNN (Vecinos Cercanos)</h3>
+                            <p class="text-emerald-700 font-medium">Busca a los 3 pacientes más parecidos y hace una votación. <strong class="bg-emerald-200 px-1 rounded">Supervisado</strong></p>
+                        </div>
+                    </div>
+                    
+                    <div id="knn-svg-container"></div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                            <p class="text-xs font-bold text-slate-400 uppercase mb-3">La IA conectó al paciente con:</p>
+                            <div id="knn-neighbors-list"></div>
+                        </div>
+                        <div id="knn-result-box" class="flex flex-col justify-center items-center rounded-2xl p-6 text-white transition-colors duration-500">
+                            <span class="text-sm font-bold opacity-80 uppercase tracking-widest mb-1">Diagnóstico Final IA</span>
+                            <span id="knn-prediction-text" class="text-3xl font-black"></span>
+                            <span class="text-xs opacity-90 mt-2 text-center">Porque la mayoría de sus "vecinos" tienen ese diagnóstico.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PESTAÑA 3: SVM -->
+                <div id="tab-svm" class="tab-content animate-slide-in space-y-4">
+                    <div class="flex items-center gap-4 bg-rose-50 p-4 rounded-2xl border border-rose-100">
+                        <div class="bg-rose-500 text-white p-3 rounded-xl shadow-lg shadow-rose-200">
+                            <i data-lucide="line-chart" class="w-8 h-8"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-black text-rose-900 text-xl">2. Método SVM (Máquina de Vectores)</h3>
+                            <p class="text-rose-700 font-medium">Dibuja una frontera matemática perfecta para separar a los sanos de los enfermos. <strong class="bg-rose-200 px-1 rounded">Supervisado</strong></p>
+                        </div>
+                    </div>
+                    
+                    <div id="svm-svg-container"></div>
+
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-slate-500 font-medium">¿Dónde cayó el paciente nuevo (amarillo)?</p>
+                            <p class="text-xs text-slate-400 mt-1">Si cruza la línea punteada, cambia de diagnóstico.</p>
+                        </div>
+                        <div id="svm-result-box" class="text-2xl font-black px-6 py-3 rounded-xl shadow-inner transition-colors duration-500">
+                            <span id="svm-prediction-text"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PESTAÑA 4: K-MEANS -->
+                <div id="tab-kmeans" class="tab-content animate-slide-in space-y-4">
+                    <div class="flex items-center gap-4 bg-sky-50 p-4 rounded-2xl border border-sky-100">
+                        <div class="bg-sky-500 text-white p-3 rounded-xl shadow-lg shadow-sky-200">
+                            <i data-lucide="minimize-2" class="w-8 h-8"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-black text-sky-900 text-xl">3. Método K-Means (Agrupación)</h3>
+                            <p class="text-sky-700 font-medium">La IA NO SABE quién está enfermo. Solo ve puntos y crea "Burbujas" por similitud. <strong class="bg-sky-200 px-1 rounded">No Supervisado</strong></p>
+                        </div>
+                    </div>
+                    
+                    <div id="kmeans-svg-container"></div>
+
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-slate-500 font-medium">La IA succionó al paciente hacia el:</p>
+                            <p class="text-xs text-slate-400 mt-1 max-w-xs">El médico humano es quien debe mirar esa burbuja luego e interpretarla.</p>
+                        </div>
+                        <div id="kmeans-result-box" class="text-xl font-black px-6 py-3 rounded-xl shadow-inner transition-colors duration-500">
+                            <span id="kmeans-prediction-text"></span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT DE LÓGICA -->
+    <script>
+        // 1. Estado de la aplicación
+        const database = [
+            { id: 'P1', age: 25, glucose: 82, pressure: 110, risk: 'Bajo' },
+            { id: 'P2', age: 32, glucose: 90, pressure: 118, risk: 'Bajo' },
+            { id: 'P3', age: 38, glucose: 95, pressure: 120, risk: 'Bajo' },
+            { id: 'P7', age: 29, glucose: 88, pressure: 112, risk: 'Bajo' },
+            { id: 'P4', age: 45, glucose: 135, pressure: 138, risk: 'Alto' },
+            { id: 'P5', age: 52, glucose: 145, pressure: 145, risk: 'Alto' },
+            { id: 'P6', age: 60, glucose: 160, pressure: 150, risk: 'Alto' },
+            { id: 'P8', age: 55, glucose: 155, pressure: 148, risk: 'Alto' },
+        ];
+
+        let activeTab = 'intro';
+        let introStep = 0;
+        let introTimer = null;
+        let newPatient = { glucose: 150, pressure: 142 };
+
+        // Elementos DOM interactivos
+        const inputGlucose = document.getElementById('input-glucose');
+        const inputPressure = document.getElementById('input-pressure');
+        const valGlucose = document.getElementById('val-glucose');
+        const valPressure = document.getElementById('val-pressure');
+
+        // Helpers de coordenadas (Matemáticas para posicionar en SVG)
+        const getX = (glucose) => ((glucose - 70) / 100) * 300 + 20;
+        const getY = (pressure) => 250 - (((pressure - 100) / 60) * 200);
+
+        // Renderizado inicial de base de datos
+        function renderDatabase() {
+            const container = document.getElementById('database-container');
+            container.innerHTML = database.map(p => `
+                <div class="p-2 rounded-md border ${p.risk === 'Alto' ? 'bg-red-900/20 border-red-900/50 text-red-300' : 'bg-green-900/20 border-green-900/50 text-green-300'}">
+                    ${p.id}: G${p.glucose} P${p.pressure}
+                </div>
+            `).join('');
+        }
+
+        // Lógica de cálculo de IA
+        function getKnnResults() {
+            const distances = database.map(p => {
+                const dist = Math.sqrt(Math.pow(p.glucose - newPatient.glucose, 2) + Math.pow(p.pressure - newPatient.pressure, 2));
+                return { ...p, distance: dist };
+            });
+            distances.sort((a, b) => a.distance - b.distance);
+            const top3 = distances.slice(0, 3);
+            const highRiskCount = top3.filter(p => p.risk === 'Alto').length;
+            return { top3, prediction: highRiskCount >= 2 ? 'Alto' : 'Bajo' };
+        }
+
+        function getKmeansResults() {
+            const center1 = { glucose: 88, pressure: 115 };
+            const center2 = { glucose: 148, pressure: 145 };
+            const dist1 = Math.sqrt(Math.pow(newPatient.glucose - center1.glucose, 2) + Math.pow(newPatient.pressure - center1.pressure, 2));
+            const dist2 = Math.sqrt(Math.pow(newPatient.glucose - center2.glucose, 2) + Math.pow(newPatient.pressure - center2.pressure, 2));
+            return {
+                prediction: dist1 < dist2 ? 'Grupo 1 (Valores Bajos)' : 'Grupo 2 (Valores Altos)',
+                center1, center2
+            };
+        }
+
+        // --- FUNCIONES DE DIBUJO (SVGs) ---
+        function renderIntroSVG() {
+            let svg = `
+            <svg width="100%" height="280" class="bg-slate-900 border-2 border-slate-800 rounded-lg shadow-inner overflow-visible">
+                <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                    <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1e293b" stroke-width="1"/>
+                </pattern>
+                <rect width="100%" height="100%" fill="url(#grid)" />`;
+            
+            if (introStep >= 2) {
+                svg += `<line x1="${getX(115)}" y1="0" x2="${getX(115)}" y2="280" stroke="#f59e0b" stroke-width="4" stroke-dasharray="8,8" class="animate-pulse" />`;
+            }
+
+            database.forEach(p => {
+                let color = introStep >= 1 ? (p.risk === 'Alto' ? '#ef4444' : '#22c55e') : '#475569';
+                let opacity = introStep >= 0 ? "1" : "0";
+                let radius = introStep === 0 ? "4" : "6";
+                svg += `
+                    <g style="transition: all 1s ease-in-out; opacity: ${opacity}">
+                        <circle cx="${getX(p.glucose)}" cy="${getY(p.pressure)}" r="${radius}" fill="${color}" />
+                    </g>`;
+            });
+
+            if (introStep >= 3) {
+                svg += `
+                    <g style="animation: zoomIn 0.5s ease-out">
+                        <circle cx="${getX(newPatient.glucose)}" cy="${getY(newPatient.pressure)}" r="10" fill="#eab308" stroke="#fff" stroke-width="3" class="animate-bounce" />
+                        <text x="${getX(newPatient.glucose) + 15}" y="${getY(newPatient.pressure)}" fill="#eab308" font-size="14" font-weight="bold">Paciente Nuevo</text>
+                    </g>`;
+            }
+            svg += `</svg>`;
+            document.getElementById('intro-svg-container').innerHTML = svg;
+        }
+
+        function renderScatterSVG(type, containerId) {
+            const knnRes = type === 'knn' ? getKnnResults() : null;
+            const kmeansRes = type === 'kmeans' ? getKmeansResults() : null;
+
+            let svg = `
+            <svg width="100%" height="280" class="bg-white border rounded-lg shadow-inner overflow-visible relative">
+                <line x1="20" y1="250" x2="340" y2="250" stroke="#cbd5e1" stroke-width="2" />
+                <line x1="20" y1="20" x2="20" y2="250" stroke="#cbd5e1" stroke-width="2" />
+                <text x="150" y="275" font-size="12" fill="#64748b" font-weight="bold">Glucosa (Azúcar en sangre)</text>
+                <text x="10" y="180" font-size="12" fill="#64748b" font-weight="bold" transform="rotate(-90 15,180)">Presión Arterial</text>
+            `;
+
+            if (type === 'kmeans') {
+                svg += `
+                    <circle cx="${getX(kmeansRes.center1.glucose)}" cy="${getY(kmeansRes.center1.pressure)}" r="60" fill="#0ea5e9" opacity="0.15" class="animate-pulse" />
+                    <circle cx="${getX(kmeansRes.center2.glucose)}" cy="${getY(kmeansRes.center2.pressure)}" r="60" fill="#8b5cf6" opacity="0.15" class="animate-pulse" />`;
+            }
+
+            if (type === 'svm') {
+                svg += `
+                    <rect x="20" y="0" width="${getX(115)-20}" height="250" fill="#22c55e" opacity="0.1" />
+                    <rect x="${getX(115)}" y="0" width="${340-getX(115)}" height="250" fill="#ef4444" opacity="0.1" />
+                    <line x1="${getX(115)}" y1="0" x2="${getX(115)}" y2="250" stroke="#f59e0b" stroke-width="4" stroke-dasharray="5,5" />`;
+            }
+
+            if (type === 'knn') {
+                knnRes.top3.forEach(p => {
+                    svg += `<line x1="${getX(newPatient.glucose)}" y1="${getY(newPatient.pressure)}" x2="${getX(p.glucose)}" y2="${getY(p.pressure)}" stroke="${p.risk === 'Alto' ? '#ef4444' : '#22c55e'}" stroke-width="2" stroke-dasharray="4,4" class="animate-pulse opacity-70" />`;
+                });
+            }
+
+            database.forEach(p => {
+                let color = '#94a3b8';
+                if (type === 'svm' || type === 'knn') color = p.risk === 'Alto' ? '#ef4444' : '#22c55e';
+                else if (type === 'kmeans') color = p.glucose > 115 ? '#8b5cf6' : '#0ea5e9';
+
+                let isNeighbor = type === 'knn' && knnRes.top3.find(n => n.id === p.id);
+                
+                svg += `
+                    <g>
+                        <circle cx="${getX(p.glucose)}" cy="${getY(p.pressure)}" r="${isNeighbor ? 8 : 5}" fill="${color}" style="transition: all 0.3s;" />
+                        ${isNeighbor ? `<circle cx="${getX(p.glucose)}" cy="${getY(p.pressure)}" r="14" fill="none" stroke="${color}" stroke-width="2" class="animate-ping opacity-50" />` : ''}
+                    </g>`;
+            });
+
+            svg += `<circle cx="${getX(newPatient.glucose)}" cy="${getY(newPatient.pressure)}" r="8" fill="#eab308" stroke="#fff" stroke-width="3" /></svg>`;
+            document.getElementById(containerId).innerHTML = svg;
+        }
+
+        // --- ACTUALIZADORES DE DOM ---
+        function updateTabStyles() {
+            const tabs = [
+                {id: 'intro', bgActive: 'bg-indigo-600 text-white shadow-md shadow-indigo-200'},
+                {id: 'knn', bgActive: 'bg-emerald-500 text-white shadow-md shadow-emerald-200'},
+                {id: 'svm', bgActive: 'bg-rose-500 text-white shadow-md shadow-rose-200'},
+                {id: 'kmeans', bgActive: 'bg-sky-500 text-white shadow-md shadow-sky-200'}
+            ];
+
+            tabs.forEach(t => {
+                const btn = document.getElementById(`btn-tab-${t.id}`);
+                const content = document.getElementById(`tab-${t.id}`);
+                if (activeTab === t.id) {
+                    btn.className = `px-4 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 flex-1 justify-center ${t.bgActive}`;
+                    content.classList.add('active');
+                } else {
+                    btn.className = `px-4 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 flex-1 justify-center bg-slate-100 text-slate-500 hover:bg-slate-200`;
+                    content.classList.remove('active');
+                }
+            });
+        }
+
+        function updateIntroTab() {
+            renderIntroSVG();
+            // Actualizar botones de paso
+            for (let i=0; i<=3; i++) {
+                const btn = document.getElementById(`btn-step-${i}`);
+                let activeClasses = "";
+                if (i===0) activeClasses = "border-slate-800 bg-slate-800 text-white shadow-lg";
+                if (i===1) activeClasses = "border-emerald-500 bg-emerald-500 text-white shadow-lg shadow-emerald-200";
+                if (i===2) activeClasses = "border-amber-500 bg-amber-500 text-white shadow-lg shadow-amber-200";
+                if (i===3) activeClasses = "border-indigo-500 bg-indigo-500 text-white shadow-lg shadow-indigo-200";
+                
+                if (introStep >= i) {
+                    btn.className = `p-3 rounded-xl border-2 text-left transition-all ${activeClasses}`;
+                } else {
+                    btn.className = `p-3 rounded-xl border-2 text-left transition-all border-slate-200 text-slate-400 bg-white`;
+                }
+            }
+
+            // Actualizar texto
+            const exp = document.getElementById('intro-explanation');
+            if(introStep === 0) exp.textContent = "Primero, le damos a la computadora miles de historiales médicos (Puntos grises). Solo ve números.";
+            if(introStep === 1) exp.textContent = "Luego (si es Aprendizaje Supervisado), le decimos quién enfermó (Rojo) y quién no (Verde).";
+            if(introStep === 2) exp.textContent = "La computadora hace cálculos para encontrar una frontera lógica que separe ambos colores.";
+            if(introStep === 3) exp.textContent = "Cuando llega un paciente NUEVO (Amarillo), la IA ya no tiene que pensar. Solo mira de qué lado de la raya cayó. ¡Eso es predecir!";
+            
+            document.getElementById('intro-hint').style.display = (introStep === 3) ? 'block' : 'none';
+        }
+
+        function updateKNNTab() {
+            const knn = getKnnResults();
+            renderScatterSVG('knn', 'knn-svg-container');
+            
+            document.getElementById('knn-neighbors-list').innerHTML = knn.top3.map(p => `
+                <div class="flex items-center gap-3 mb-2">
+                    <span class="w-3 h-3 rounded-full ${p.risk === 'Alto' ? 'bg-red-500' : 'bg-green-500'}"></span>
+                    <span class="font-mono font-bold text-slate-600">${p.id}</span>
+                    <span class="text-xs text-slate-500">(Riesgo ${p.risk})</span>
+                </div>
+            `).join('');
+
+            const resultBox = document.getElementById('knn-result-box');
+            resultBox.className = `flex flex-col justify-center items-center rounded-2xl p-6 text-white transition-colors duration-500 ${knn.prediction === 'Alto' ? 'bg-red-500 shadow-lg shadow-red-200' : 'bg-green-500 shadow-lg shadow-green-200'}`;
+            document.getElementById('knn-prediction-text').textContent = `RIESGO ${knn.prediction.toUpperCase()}`;
+        }
+
+        function updateSVMTab() {
+            renderScatterSVG('svm', 'svm-svg-container');
+            const resultBox = document.getElementById('svm-result-box');
+            const isHighRisk = newPatient.glucose > 115;
+            resultBox.className = `text-2xl font-black px-6 py-3 rounded-xl shadow-inner transition-colors duration-500 ${isHighRisk ? 'bg-red-50 text-red-600 border-2 border-red-200' : 'bg-green-50 text-green-600 border-2 border-green-200'}`;
+            document.getElementById('svm-prediction-text').textContent = isHighRisk ? 'ZONA DE RIESGO' : 'ZONA SEGURA';
+        }
+
+        function updateKMeansTab() {
+            const kmeans = getKmeansResults();
+            renderScatterSVG('kmeans', 'kmeans-svg-container');
+            const resultBox = document.getElementById('kmeans-result-box');
+            const isHigh = kmeans.prediction.includes('Altos');
+            resultBox.className = `text-xl font-black px-6 py-3 rounded-xl shadow-inner transition-colors duration-500 ${isHigh ? 'bg-purple-50 text-purple-600 border-2 border-purple-200' : 'bg-sky-50 text-sky-600 border-2 border-sky-200'}`;
+            document.getElementById('kmeans-prediction-text').textContent = kmeans.prediction.toUpperCase();
+        }
+
+        function renderAll() {
+            updateTabStyles();
+            if (activeTab === 'intro') updateIntroTab();
+            if (activeTab === 'knn') updateKNNTab();
+            if (activeTab === 'svm') updateSVMTab();
+            if (activeTab === 'kmeans') updateKMeansTab();
+        }
+
+        // --- MANEJO DE EVENTOS ---
+        function setTab(tabId) {
+            activeTab = tabId;
+            if (tabId === 'intro') {
+                setIntroStep(0);
+                startIntroTimer();
+            } else {
+                stopIntroTimer();
+            }
+            renderAll();
+        }
+
+        function setIntroStep(step) {
+            introStep = step;
+            renderAll();
+        }
+
+        function startIntroTimer() {
+            stopIntroTimer();
+            introTimer = setInterval(() => {
+                if (introStep < 3) {
+                    introStep++;
+                    renderAll();
+                } else {
+                    stopIntroTimer();
+                }
+            }, 3000);
+        }
+
+        function stopIntroTimer() {
+            if (introTimer) clearInterval(introTimer);
+        }
+
+        // Eventos de Sliders
+        inputGlucose.addEventListener('input', (e) => {
+            newPatient.glucose = parseInt(e.target.value);
+            valGlucose.textContent = `${newPatient.glucose} mg/dL`;
+            renderAll();
+        });
+
+        inputPressure.addEventListener('input', (e) => {
+            newPatient.pressure = parseInt(e.target.value);
+            valPressure.textContent = `${newPatient.pressure} mmHg`;
+            renderAll();
+        });
+
+        // Inicialización
+        renderDatabase();
+        lucide.createIcons();
+        startIntroTimer();
+        renderAll();
+
+    </script>
+</body>
+</html>
